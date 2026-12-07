@@ -1,0 +1,86 @@
+name: Auto Update Lark
+
+on:
+  schedule:
+    # Run daily at 02:17 UTC (10:17 CST)
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force re-download and update even if version matches'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: auto-update-lark
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      updated: ${{ steps.update.outputs.updated }}
+      tag: ${{ steps.update.outputs.tag }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.AUTO_UPDATE_TOKEN || github.token }}
+
+      - name: Check and update Lark version
+        id: update
+        env:
+          FORCE_UPDATE: ${{ inputs.force == true && 'true' || 'false' }}
+        run: |
+          if [ "$FORCE_UPDATE" = "true" ]; then
+            python3 scripts/update-lark.py --force
+          else
+            python3 scripts/update-lark.py
+          fi
+
+      - name: Validate updated manifest and metadata
+        if: steps.update.outputs.updated == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y appstream desktop-file-utils python3-yaml
+          python3 -c "import yaml; yaml.safe_load(open('com.larksuite.suite.yaml'))"
+          desktop-file-validate com.larksuite.suite.desktop
+          appstreamcli validate --pedantic --no-net com.larksuite.suite.metainfo.xml
+
+      - name: Commit, tag, and push update
+        if: steps.update.outputs.updated == 'true'
+        env:
+          VERSION: ${{ steps.update.outputs.version }}
+          TAG: ${{ steps.update.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if ! git diff --quiet com.larksuite.suite.yaml com.larksuite.suite.metainfo.xml; then
+            git add com.larksuite.suite.yaml com.larksuite.suite.metainfo.xml
+            git commit -m "chore: update Lark to v${VERSION}"
+            git push origin HEAD
+          fi
+
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "Tag ${TAG} already exists, skipping tag creation."
+          else
+            git tag -a "${TAG}" -m "Lark ${VERSION}"
+            git push origin "${TAG}"
+          fi
+
+  publish:
+    needs: update
+    if: needs.update.outputs.updated == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/publish-repo.yml
+    with:
+      ref: ${{ needs.update.outputs.tag }}
+    secrets: inherit
