@@ -1,0 +1,66 @@
+id: com.larksuite.suite
+default-branch: stable
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '26.08'
+command: lark
+separate-locales: false
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=x11
+  - --socket=pulseaudio
+  - --device=all
+  - --talk-name=org.gnome.ScreenSaver
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --talk-name=org.freedesktop.secrets
+  - --filesystem=xdg-download
+
+modules:
+  - name: lark
+    buildsystem: simple
+    build-commands:
+      - install -D -m 755 -t /app/bin/ apply_extra lark
+      - install -D -m 644 -t /app/share/icons/hicolor/scalable/apps/ com.larksuite.suite.svg
+      - install -D -m 644 -t /app/share/applications/ com.larksuite.suite.desktop
+      - install -D -m 644 -t /app/share/metainfo/ com.larksuite.suite.metainfo.xml
+    sources:
+      - type: file
+        path: lark.sh
+        dest-filename: lark
+      - type: file
+        path: apply_extra.sh
+        dest-filename: apply_extra
+      - type: extra-data
+        only-arches:
+          - x86_64
+        filename: Lark-linux.deb
+        url: https://lf16-larkversion.larksuitecdn.com/obj/lark-version-sg/4c647c08/Lark-linux_x64-8.0.18.deb
+        sha256: d161686c5ae52d699a148d764310869f55d3ca866d57a7e24963aafa80b67a3c
+        size: 445797560
+        x-checker-data:
+          type: json
+          url: https://www.larksuite.com/api/downloads
+          version-query: .versions.Linux_deb_x64.version_number | capture("@V(?<v>.*)") | .v
+          url-query: .versions.Linux_deb_x64.download_link
+      - type: extra-data
+        only-arches:
+          - aarch64
+        filename: Lark-linux.deb
+        url: https://lf16-larkversion.larksuitecdn.com/obj/lark-version-sg/25ef09d6/Lark-linux_arm64-8.0.18.deb
+        sha256: 2d3dd4ac5b0d30f0a0d3f6257fa6a28203030657bdf117aa57988065b8fa6eec
+        size: 408549164
+        x-checker-data:
+          type: json
+          url: https://www.larksuite.com/api/downloads
+          version-query: .versions.Linux_deb_arm.version_number | capture("@V(?<v>.*)") | .v
+          url-query: .versions.Linux_deb_arm.download_link
+      - type: file
+        path: com.larksuite.suite.desktop
+      - type: file
+        path: com.larksuite.suite.metainfo.xml
+      - type: file
+        path: com.larksuite.suite.svg

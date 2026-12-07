@@ -8,3 +8,10 @@ devenv.local.yaml
 
 # pre-commit
 .pre-commit-config.yaml
+
+# Flatpak build artifacts
+.flatpak-builder/
+build-dir/
+repo/
+site/
+*.flatpak

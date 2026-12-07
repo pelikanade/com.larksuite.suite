@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.larksuite.suite</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary=https://www.larksuite.com/terms</project_license>
+  <name>Lark</name>
+  <summary>Next-generation collaboration and office suite</summary>
+  <summary xml:lang="zh-Hans">新一代企业协作与办公套件</summary>
+  <description>
+    <p>
+      Lark is a next-generation office suite that integrates messaging, schedule management, collaborative documents, video meeting, and various apps in one platform.
+    </p>
+    <p xml:lang="zh-Hans">
+      Lark 整合即时沟通、云文档、音视频会议、工作台等功能于一体，助力个人与企业开启未来办公新模式。
+    </p>
+  </description>
+  <url type="homepage">https://www.larksuite.com/</url>
+  <developer id="com.larksuite">
+    <name>Lark Linux Team</name>
+  </developer>
+  <launchable type="desktop-id">com.larksuite.suite.desktop</launchable>
+  <releases>
+    <release version="8.0.18" date="2026-10-10"/>
+  </releases>
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-chat">intense</content_attribute>
+    <content_attribute id="social-info">mild</content_attribute>
+    <content_attribute id="social-audio">intense</content_attribute>
+    <content_attribute id="social-location">intense</content_attribute>
+    <content_attribute id="social-contacts">intense</content_attribute>
+    <content_attribute id="money-purchasing">intense</content_attribute>
+  </content_rating>
+  <keywords>
+    <keyword>office</keyword>
+    <keyword>collaboration</keyword>
+    <keyword>chat</keyword>
+    <keyword>meeting</keyword>
+    <keyword>lark</keyword>
+  </keywords>
+</component>
