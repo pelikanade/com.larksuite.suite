@@ -7,46 +7,56 @@
 }:
 
 {
-  # https://devenv.sh/basics/
-  env.GREET = "devenv";
+  packages = with pkgs; [
+    git
+    flatpak-builder
+    appstream
+    desktop-file-utils
+    libarchive
+    curl
+    jq
+    ostree
+    python3
+  ];
 
-  # https://devenv.sh/packages/
-  packages = [ pkgs.git ];
+  scripts = {
+    validate-flatpak.exec = ''
+      set -euo pipefail
+      desktop-file-validate com.larksuite.suite.desktop
+      appstreamcli validate --no-net com.larksuite.suite.metainfo.xml
+      echo "Validation passed."
+    '';
 
-  # https://devenv.sh/languages/
-  # languages.rust.enable = true;
+    build-flatpak.exec = ''
+      set -euo pipefail
+      flatpak-builder --force-clean --repo=repo build-dir com.larksuite.suite.yaml "$@"
+    '';
 
-  # https://devenv.sh/processes/
-  # processes.dev.exec = "${lib.getExe pkgs.watchexec} -n -- ls -la";
+    install-flatpak.exec = ''
+      set -euo pipefail
+      flatpak-builder --force-clean --user --install --repo=repo build-dir com.larksuite.suite.yaml "$@"
+    '';
 
-  # https://devenv.sh/services/
-  # services.postgres.enable = true;
+    check-lark-update.exec = ''
+      set -euo pipefail
+      curl -fsSL https://www.larksuite.com/api/downloads | jq '{
+        x86_64: .versions.Linux_deb_x64,
+        aarch64: .versions.Linux_deb_arm
+      }'
+    '';
 
-  # https://devenv.sh/scripts/
-  scripts.hello.exec = ''
-    echo hello from $GREET
-  '';
+    update-lark.exec = ''
+      set -euo pipefail
+      python3 scripts/update-lark.py "$@"
+    '';
+  };
 
-  # https://devenv.sh/basics/
   enterShell = ''
-    hello         # Run scripts directly
-    git --version # Use packages
+    echo "Lark Flatpak packaging environment ready."
+    echo "Commands: validate-flatpak | build-flatpak | install-flatpak | check-lark-update | update-lark"
   '';
 
-  # https://devenv.sh/tasks/
-  # tasks = {
-  #   "myproj:setup".exec = "mytool build";
-  #   "devenv:enterShell".after = [ "myproj:setup" ];
-  # };
-
-  # https://devenv.sh/tests/
   enterTest = ''
-    echo "Running tests"
-    git --version | grep --color=auto "${pkgs.git.version}"
+    validate-flatpak
   '';
-
-  # https://devenv.sh/git-hooks/
-  # git-hooks.hooks.shellcheck.enable = true;
-
-  # See full reference at https://devenv.sh/reference/options/
 }
