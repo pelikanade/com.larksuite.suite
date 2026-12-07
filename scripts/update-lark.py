@@ -192,7 +192,7 @@ def main() -> int:
                 "updated": "false",
                 "version": latest_version,
                 "release_date": release_date,
-                "tag": f"v{latest_version}",
+                "tag": f"v{latest_version}-1",
             }
         )
         return 0
@@ -205,7 +205,7 @@ def main() -> int:
                 "updated": "true",
                 "version": latest_version,
                 "release_date": release_date,
-                "tag": f"v{latest_version}",
+                "tag": f"v{latest_version}-1",
             }
         )
         return 0
@@ -233,7 +233,7 @@ def main() -> int:
             "updated": "true",
             "version": latest_version,
             "release_date": release_date,
-            "tag": f"v{latest_version}",
+            "tag": f"v{latest_version}-1",
         }
     )
     return 0

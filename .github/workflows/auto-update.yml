@@ -69,7 +69,7 @@ jobs:
           if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
             echo "Tag ${TAG} already exists, skipping tag creation."
           else
-            git tag -a "${TAG}" -m "Lark ${VERSION}"
+            git tag -a "${TAG}" -m "${TAG}"
             git push origin "${TAG}"
           fi
 
