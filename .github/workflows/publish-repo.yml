@@ -42,7 +42,7 @@ jobs:
             runner: ubuntu-24.04-arm
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.ref }}
 
@@ -71,31 +71,28 @@ jobs:
           tar -cf "repo-${{ matrix.arch }}.tar" -C "repo-${{ matrix.arch }}" .
 
       - name: Upload architecture repo archive
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: repo-${{ matrix.arch }}
           path: repo-${{ matrix.arch }}.tar
           retention-days: 1
 
-  publish:
-    name: Assemble & Deploy to GitHub Pages
+  assemble:
+    name: Assemble Flatpak Repository
     needs: build
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.ref }}
 
       - name: Configure GitHub Pages
         id: pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Download architecture repo archives
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: repo-*
           path: artifacts
@@ -136,10 +133,19 @@ jobs:
           scripts/build-pages-repo.sh site "${BASE_URL}" "${HOMEPAGE_URL}" "${INPUT_REPOS[@]}"
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: site
+          include-hidden-files: true
 
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: assemble
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
