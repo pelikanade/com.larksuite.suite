@@ -122,12 +122,48 @@ jobs:
             export GPG_HOMEDIR="${RUNNER_TEMP}/gnupg"
             mkdir -p "${GPG_HOMEDIR}"
             chmod 700 "${GPG_HOMEDIR}"
+            printf '%s\n' \
+              'allow-preset-passphrase' \
+              'default-cache-ttl 3600' \
+              'max-cache-ttl 3600' \
+              > "${GPG_HOMEDIR}/gpg-agent.conf"
             if [[ -n "${GPG_PASSPHRASE}" ]]; then
               printf '%s' "${GPG_PRIVATE_KEY}" | gpg --homedir "${GPG_HOMEDIR}" --batch --pinentry-mode loopback --passphrase "${GPG_PASSPHRASE}" --import
             else
               printf '%s' "${GPG_PRIVATE_KEY}" | gpg --homedir "${GPG_HOMEDIR}" --batch --import
             fi
-            export GPG_KEY_ID="$(gpg --homedir "${GPG_HOMEDIR}" --list-secret-keys --with-colons | awk -F: '/^fpr:/ {print $10; exit}')"
+            GPG_KEY_ID=""
+            GPG_KEYGRIP=""
+            read -r GPG_KEY_ID GPG_KEYGRIP < <(
+              gpg --homedir "${GPG_HOMEDIR}" --list-secret-keys --with-colons --with-keygrip | awk -F: '
+                $1 == "sec" || $1 == "ssb" {
+                  kind = $1
+                  active = ($2 !~ /[erd]/ && $12 ~ /s/ && $15 != "#")
+                  cur_fpr = ""; cur_grp = ""
+                  next
+                }
+                active && $1 == "fpr" { cur_fpr = $10 }
+                active && $1 == "grp" {
+                  cur_grp = $10
+                  if (kind == "ssb") { ssb_fpr = cur_fpr; ssb_grp = cur_grp }
+                  else if (!sec_fpr) { sec_fpr = cur_fpr; sec_grp = cur_grp }
+                }
+                END {
+                  if (ssb_fpr) print ssb_fpr, ssb_grp
+                  else if (sec_fpr) print sec_fpr, sec_grp
+                }
+              '
+            ) || true
+            if [[ -z "${GPG_KEY_ID}" ]]; then
+              echo "No usable signing secret key found in GPG_PRIVATE_KEY." >&2
+              exit 1
+            fi
+            export GPG_KEY_ID
+            if [[ -n "${GPG_PASSPHRASE}" ]]; then
+              GNUPGHOME="${GPG_HOMEDIR}" gpgconf --launch gpg-agent
+              PRESET_BIN="$(gpgconf --list-dirs libexecdir)/gpg-preset-passphrase"
+              printf '%s' "${GPG_PASSPHRASE}" | GNUPGHOME="${GPG_HOMEDIR}" "${PRESET_BIN}" --preset "${GPG_KEYGRIP}"
+            fi
           fi
 
           scripts/build-pages-repo.sh site "${BASE_URL}" "${HOMEPAGE_URL}" "${INPUT_REPOS[@]}"
