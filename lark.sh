@@ -16,4 +16,12 @@ fi
 export GNOME_DISABLE_CRASH_DIALOG=SET_BY_GOOGLE_CHROME
 export CHROME_DESKTOP="com.larksuite.suite.desktop"
 
-exec zypak-wrapper "${LARK_DIR}/lark" "$@"
+# With the Wayland socket, Electron runs as a native Wayland client, and
+# Chromium only accepts input method commits there when the Wayland IME is
+# enabled explicitly. Without it, fcitx5 takes the keys and nothing lands.
+args=()
+if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+  args+=(--enable-wayland-ime --wayland-text-input-version=3)
+fi
+
+exec zypak-wrapper "${LARK_DIR}/lark" "${args[@]}" "$@"
