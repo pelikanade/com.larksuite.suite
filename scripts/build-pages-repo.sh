@@ -39,6 +39,16 @@ for src_repo in "${INPUT_REPOS[@]}"; do
   ostree pull-local --repo="${REPO_DIR}" "${src_repo}"
 done
 
+# Drop pre-existing unsigned appstream refs from build repos so
+# flatpak build-update-repo always regenerates and GPG-signs them fresh.
+while IFS= read -r ref; do
+  case "${ref}" in
+    appstream/*|appstream2/*)
+      ostree --repo="${REPO_DIR}" refs --delete "${ref}"
+      ;;
+  esac
+done < <(ostree --repo="${REPO_DIR}" refs)
+
 UPDATE_ARGS=(
   --title="Lark Flatpak Repository"
   --comment="Unofficial Flatpak repository for Lark desktop client"
@@ -62,6 +72,19 @@ if [[ -n "${GPG_KEY_ID:-}" ]]; then
 fi
 
 flatpak build-update-repo "${UPDATE_ARGS[@]}" "${REPO_DIR}"
+
+if [[ -n "${GPG_KEY_ID:-}" ]]; then
+  if [[ ! -f "${REPO_DIR}/summary.sig" ]]; then
+    echo "Expected signed summary.sig was not generated." >&2
+    exit 1
+  fi
+  while IFS= read -r ref; do
+    if ! ostree --repo="${REPO_DIR}" show --print-detached-metadata-key=ostree.gpgsigs "${ref}" >/dev/null 2>&1; then
+      echo "Ref is missing GPG signature: ${ref}" >&2
+      exit 1
+    fi
+  done < <(ostree --repo="${REPO_DIR}" refs)
+fi
 
 # Generate .flatpakrepo
 {
